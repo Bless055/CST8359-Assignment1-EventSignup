@@ -1,0 +1,67 @@
+﻿@model EventSignup.Models.Event
+
+@{
+    ViewData["Title"] = "Manage Attendees";
+}
+
+<h1>Manage Attendees - @Model.Title</h1>
+
+@if (ViewData["Message"] != null)
+{
+    <div class="alert alert-info">
+        @ViewData["Message"]
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+
+        <h3>Sign Up for @Model.Title</h3>
+
+        <form asp-action="ManageAttendees" method="post">
+
+            <input type="hidden" name="id" value="@Model.Id" />
+
+            <div class="mb-3">
+                <label class="form-label">Name</label>
+                <input name="Name" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input name="Email" class="form-control" />
+            </div>
+
+            <button type="submit" class="btn btn-success">
+                Sign Up
+            </button>
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Back to Events
+            </a>
+
+        </form>
+
+    </div>
+</div>
+
+<h3>Current Attendees (@Model.Attendees.Count)</h3>
+
+@if (Model.Attendees.Count == 0)
+{
+    <p>No attendees yet.</p>
+}
+else
+{
+    <div class="list-group">
+
+        @foreach (var attendee in Model.Attendees)
+        {
+            <div class="list-group-item">
+                <strong>@attendee.Name</strong>
+                (@attendee.Email)
+            </div>
+        }
+
+    </div>
+}
