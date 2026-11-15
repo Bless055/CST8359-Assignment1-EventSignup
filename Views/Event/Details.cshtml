@@ -1,0 +1,51 @@
+﻿@model EventSignup.Models.Event
+
+@{
+    ViewData["Title"] = "Event Details";
+}
+
+<h1>Event Details</h1>
+
+<div class="card">
+    @if (!string.IsNullOrEmpty(Model.BannerUrl))
+    {
+        <img src="@Model.BannerUrl"
+             class="card-img-top"
+             alt="@Model.Title banner"
+             style="max-height: 350px; object-fit: cover;" />
+    }
+    else
+    {
+        <div class="card-body">
+            <p class="text-muted">No banner image uploaded for this event.</p>
+        </div>
+    }
+
+    <div class="card-body">
+        <h3 class="card-title">@Model.Title</h3>
+
+        <p>
+            <strong>Description:</strong>
+            @Model.Description
+        </p>
+
+        <p>
+            <strong>Date:</strong>
+            @Model.Date.ToString("yyyy-MM-dd")
+        </p>
+
+        <p>
+            <strong>Location:</strong>
+            @Model.Location
+        </p>
+
+        <p>
+            <strong>Number of Attendees:</strong>
+            @Model.Attendees.Count
+        </p>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Back to Events
+        </a>
+    </div>
+</div>

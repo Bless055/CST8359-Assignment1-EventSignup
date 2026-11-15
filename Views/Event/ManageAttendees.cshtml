@@ -18,25 +18,28 @@
 
         <h3>Sign Up for @Model.Title</h3>
 
-        <form asp-action="ManageAttendees" method="post">
-
-            <input type="hidden" name="id" value="@Model.Id" />
+        <form asp-controller="Event"
+              asp-action="ManageAttendees"
+              asp-route-eventId="@Model.Id"
+              method="post">
 
             <div class="mb-3">
                 <label class="form-label">Name</label>
-                <input name="Name" class="form-control" />
+                <input name="Name" class="form-control" required />
             </div>
 
             <div class="mb-3">
                 <label class="form-label">Email</label>
-                <input name="Email" class="form-control" />
+                <input name="Email" type="email" class="form-control" required />
             </div>
 
             <button type="submit" class="btn btn-success">
                 Sign Up
             </button>
 
-            <a asp-action="Index" class="btn btn-secondary">
+            <a asp-controller="Event"
+               asp-action="Index"
+               class="btn btn-secondary">
                 Back to Events
             </a>
 
@@ -53,15 +56,40 @@
 }
 else
 {
-    <div class="list-group">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
 
-        @foreach (var attendee in Model.Attendees)
-        {
-            <div class="list-group-item">
-                <strong>@attendee.Name</strong>
-                (@attendee.Email)
-            </div>
-        }
+        <tbody>
+            @foreach (var attendee in Model.Attendees)
+            {
+                <tr>
+                    <td>@attendee.Name</td>
+                    <td>@attendee.Email</td>
+                    <td>
+                        <a asp-controller="Event"
+                           asp-action="EditAttendee"
+                           asp-route-eventId="@Model.Id"
+                           asp-route-attendeeId="@attendee.Id"
+                           class="btn btn-warning">
+                            Edit
+                        </a>
 
-    </div>
+                        <a asp-controller="Event"
+                           asp-action="DeleteAttendee"
+                           asp-route-eventId="@Model.Id"
+                           asp-route-attendeeId="@attendee.Id"
+                           class="btn btn-danger">
+                            Delete
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 }

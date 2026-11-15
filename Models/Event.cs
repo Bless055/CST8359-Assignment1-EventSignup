@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 
 namespace EventSignup.Models
@@ -9,9 +10,13 @@ namespace EventSignup.Models
 
         public required string Title { get; set; }
 
+        public string Description { get; set; } = "";
+
         public DateTime Date { get; set; }
 
         public required string Location { get; set; }
+
+        public string BannerUrl { get; set; } = "";
 
         public List<Attendee> Attendees { get; set; } = new List<Attendee>();
     }
