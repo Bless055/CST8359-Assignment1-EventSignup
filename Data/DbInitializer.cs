@@ -15,7 +15,7 @@ namespace EventSignup.Data
                 .GetRequiredService<ApplicationDbContext>();
 
             var userManager = scope.ServiceProvider
-                .GetRequiredService<UserManager<IdentityUser>>();
+                .GetRequiredService<UserManager<ApplicationUser>>();
 
             var roleManager = scope.ServiceProvider
                 .GetRequiredService<RoleManager<IdentityRole>>();
@@ -30,17 +30,26 @@ namespace EventSignup.Data
             {
                 if (!await roleManager.RoleExistsAsync(role))
                 {
-                    await roleManager.CreateAsync(new IdentityRole(role));
+                    var roleResult = await roleManager.CreateAsync(
+                        new IdentityRole(role));
+
+                    if (!roleResult.Succeeded)
+                    {
+                        throw new Exception(string.Join(", ",
+                            roleResult.Errors.Select(e => e.Description)));
+                    }
                 }
             }
 
             // Create Organizer user
             var organizerEmail = "organizer@example.com";
-            var organizer = await userManager.FindByEmailAsync(organizerEmail);
+
+            var organizer = await userManager.FindByEmailAsync(
+                organizerEmail);
 
             if (organizer == null)
             {
-                organizer = new IdentityUser
+                organizer = new ApplicationUser
                 {
                     UserName = organizerEmail,
                     Email = organizerEmail,
@@ -50,28 +59,43 @@ namespace EventSignup.Data
                 var result = await userManager.CreateAsync(
                     organizer, "Organizer@123");
 
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(organizer, "Organizer");
-                }
-                else
+                if (!result.Succeeded)
                 {
                     throw new Exception(string.Join(", ",
                         result.Errors.Select(e => e.Description)));
                 }
+
+                var roleResult = await userManager.AddToRoleAsync(
+                    organizer, "Organizer");
+
+                if (!roleResult.Succeeded)
+                {
+                    throw new Exception(string.Join(", ",
+                        roleResult.Errors.Select(e => e.Description)));
+                }
             }
-            else if (!await userManager.IsInRoleAsync(organizer, "Organizer"))
+            else if (!await userManager.IsInRoleAsync(
+                organizer, "Organizer"))
             {
-                await userManager.AddToRoleAsync(organizer, "Organizer");
+                var roleResult = await userManager.AddToRoleAsync(
+                    organizer, "Organizer");
+
+                if (!roleResult.Succeeded)
+                {
+                    throw new Exception(string.Join(", ",
+                        roleResult.Errors.Select(e => e.Description)));
+                }
             }
 
             // Create Attendee user
             var attendeeEmail = "attendee@example.com";
-            var attendee = await userManager.FindByEmailAsync(attendeeEmail);
+
+            var attendee = await userManager.FindByEmailAsync(
+                attendeeEmail);
 
             if (attendee == null)
             {
-                attendee = new IdentityUser
+                attendee = new ApplicationUser
                 {
                     UserName = attendeeEmail,
                     Email = attendeeEmail,
@@ -81,19 +105,32 @@ namespace EventSignup.Data
                 var result = await userManager.CreateAsync(
                     attendee, "Attendee@123");
 
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(attendee, "Attendee");
-                }
-                else
+                if (!result.Succeeded)
                 {
                     throw new Exception(string.Join(", ",
                         result.Errors.Select(e => e.Description)));
                 }
+
+                var roleResult = await userManager.AddToRoleAsync(
+                    attendee, "Attendee");
+
+                if (!roleResult.Succeeded)
+                {
+                    throw new Exception(string.Join(", ",
+                        roleResult.Errors.Select(e => e.Description)));
+                }
             }
-            else if (!await userManager.IsInRoleAsync(attendee, "Attendee"))
+            else if (!await userManager.IsInRoleAsync(
+                attendee, "Attendee"))
             {
-                await userManager.AddToRoleAsync(attendee, "Attendee");
+                var roleResult = await userManager.AddToRoleAsync(
+                    attendee, "Attendee");
+
+                if (!roleResult.Succeeded)
+                {
+                    throw new Exception(string.Join(", ",
+                        roleResult.Errors.Select(e => e.Description)));
+                }
             }
 
             // Seed existing events only if none exist
@@ -107,6 +144,8 @@ namespace EventSignup.Data
                         Description = "Explore career opportunities and meet employers.",
                         Date = new DateTime(2026, 2, 1),
                         Location = "Gym",
+                        OrganizerUserId = organizer.Id,
+
                         Attendees = new List<Attendee>
                         {
                             new Attendee
@@ -121,12 +160,15 @@ namespace EventSignup.Data
                             }
                         }
                     },
+
                     new Event
                     {
                         Title = "Tech Talk",
                         Description = "A technology discussion and networking event.",
                         Date = new DateTime(2026, 2, 8),
                         Location = "Auditorium",
+                        OrganizerUserId = organizer.Id,
+
                         Attendees = new List<Attendee>
                         {
                             new Attendee
@@ -141,12 +183,15 @@ namespace EventSignup.Data
                             }
                         }
                     },
+
                     new Event
                     {
                         Title = "Hack Night",
                         Description = "An evening of collaborative programming and innovation.",
                         Date = new DateTime(2026, 2, 15),
                         Location = "Library",
+                        OrganizerUserId = organizer.Id,
+
                         Attendees = new List<Attendee>
                         {
                             new Attendee
@@ -164,6 +209,7 @@ namespace EventSignup.Data
                 };
 
                 await context.Events.AddRangeAsync(events);
+
                 await context.SaveChangesAsync();
             }
         }

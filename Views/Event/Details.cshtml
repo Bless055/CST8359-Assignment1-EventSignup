@@ -1,12 +1,29 @@
 ﻿@model EventSignup.Models.Event
 
+@using System.Security.Claims
+
 @{
     ViewData["Title"] = "Event Details";
+
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    var isRegistered = !string.IsNullOrEmpty(userId) &&
+        Model.Attendees.Any(a => a.UserId == userId);
+
+    var attendeeCount = Model.Attendees.Count;
 }
 
 <h1>Event Details</h1>
 
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info">
+        @TempData["Message"]
+    </div>
+}
+
 <div class="card">
+
     @if (!string.IsNullOrEmpty(Model.BannerUrl))
     {
         <img src="@Model.BannerUrl"
@@ -17,11 +34,14 @@
     else
     {
         <div class="card-body">
-            <p class="text-muted">No banner image uploaded for this event.</p>
+            <p class="text-muted">
+                No banner image uploaded for this event.
+            </p>
         </div>
     }
 
     <div class="card-body">
+
         <h3 class="card-title">@Model.Title</h3>
 
         <p>
@@ -39,13 +59,164 @@
             @Model.Location
         </p>
 
-        <p>
-            <strong>Number of Attendees:</strong>
-            @Model.Attendees.Count
-        </p>
+        <hr />
 
-        <a asp-action="Index" class="btn btn-secondary">
+        <h4>
+            Number of Attendees:
+            <span id="attendeeCount">@attendeeCount</span>
+        </h4>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            @if (isRegistered)
+            {
+                <form asp-controller="Event"
+                      asp-action="Unregister"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    <button type="submit" class="btn btn-danger">
+                        Unregister
+                    </button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Event"
+                      asp-action="Register"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    <button type="submit" class="btn btn-success">
+                        Register for Event
+                    </button>
+                </form>
+            }
+        }
+        else
+        {
+            <p>
+                <a asp-area="Identity"
+                   asp-page="/Account/Login">
+                    Log in
+                </a>
+                to register for this event.
+            </p>
+        }
+
+        <hr />
+
+        <h4>Attendee List</h4>
+
+        <ul id="attendeeList">
+            @foreach (var attendee in Model.Attendees)
+            {
+                <li id="attendee-@attendee.Id">
+                    @attendee.Name
+                </li>
+            }
+        </ul>
+
+        <div id="organizerNotification"
+             class="alert alert-success"
+             style="display:none;">
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-secondary mt-3">
             Back to Events
         </a>
+
     </div>
 </div>
+
+@section Scripts {
+
+    <script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"></script>
+
+    <script>
+        const eventId = @Model.Id;
+
+        const isOrganizer =
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.IsInRole("Organizer")));
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/eventHub")
+            .withAutomaticReconnect()
+            .build();
+
+        // Receive new attendee registrations
+        connection.on("AttendeeRegistered", function (data) {
+
+            document.getElementById("attendeeCount").textContent =
+                data.attendeeCount;
+
+            const attendeeList =
+                document.getElementById("attendeeList");
+
+            const existingItem =
+                document.getElementById("attendee-" + data.attendeeId);
+
+            if (!existingItem) {
+                const li = document.createElement("li");
+
+                li.id = "attendee-" + data.attendeeId;
+                li.textContent = data.attendeeName;
+
+                attendeeList.appendChild(li);
+            }
+        });
+
+        // Receive attendee unregistrations
+        connection.on("AttendeeUnregistered", function (data) {
+
+            document.getElementById("attendeeCount").textContent =
+                data.attendeeCount;
+
+            const attendeeItem =
+                document.getElementById("attendee-" + data.attendeeId);
+
+            if (attendeeItem) {
+                attendeeItem.remove();
+            }
+        });
+
+        // Receive private organizer notification
+        connection.on("OrganizerNotification", function (message) {
+
+            if (isOrganizer) {
+                const notification =
+                    document.getElementById("organizerNotification");
+
+                notification.textContent = message;
+                notification.style.display = "block";
+            }
+        });
+
+        // Start SignalR connection and join this event's group
+        async function startConnection() {
+            try {
+                await connection.start();
+
+                await connection.invoke("JoinEventGroup", eventId);
+
+                console.log("Connected to SignalR event group:", eventId);
+            }
+            catch (error) {
+                console.error("SignalR connection error:", error);
+            }
+        }
+
+        // Rejoin the event group after reconnection
+        connection.onreconnected(async function () {
+            try {
+                await connection.invoke("JoinEventGroup", eventId);
+            }
+            catch (error) {
+                console.error("Error rejoining event group:", error);
+            }
+        });
+
+        startConnection();
+    </script>
+}

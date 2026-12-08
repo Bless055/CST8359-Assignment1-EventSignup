@@ -18,6 +18,9 @@ namespace EventSignup.Models
 
         public string BannerUrl { get; set; } = "";
 
-        public List<Attendee> Attendees { get; set; } = new List<Attendee>();
+        // Identity ID of the Organizer who owns this event
+        public string? OrganizerUserId { get; set; }
+
+        public List<Attendee> Attendees { get; set; } = new();
     }
 }

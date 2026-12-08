@@ -16,7 +16,7 @@
 <div class="card mb-4">
     <div class="card-body">
 
-        <h3>Sign Up for @Model.Title</h3>
+        <h3>Add Attendee Manually</h3>
 
         <form asp-controller="Event"
               asp-action="ManageAttendees"
@@ -25,16 +25,21 @@
 
             <div class="mb-3">
                 <label class="form-label">Name</label>
-                <input name="Name" class="form-control" required />
+                <input name="Name"
+                       class="form-control"
+                       required />
             </div>
 
             <div class="mb-3">
                 <label class="form-label">Email</label>
-                <input name="Email" type="email" class="form-control" required />
+                <input name="Email"
+                       type="email"
+                       class="form-control"
+                       required />
             </div>
 
             <button type="submit" class="btn btn-success">
-                Sign Up
+                Add Attendee
             </button>
 
             <a asp-controller="Event"
@@ -42,7 +47,6 @@
                class="btn btn-secondary">
                 Back to Events
             </a>
-
         </form>
 
     </div>
@@ -61,6 +65,7 @@ else
             <tr>
                 <th>Name</th>
                 <th>Email</th>
+                <th>Registration Type</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -71,6 +76,13 @@ else
                 <tr>
                     <td>@attendee.Name</td>
                     <td>@attendee.Email</td>
+
+                    <td>
+                        @(attendee.UserId == null
+                            ? "Manually added"
+                            : "Self-registered")
+                    </td>
+
                     <td>
                         <a asp-controller="Event"
                            asp-action="EditAttendee"

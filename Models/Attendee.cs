@@ -10,5 +10,9 @@ namespace EventSignup.Models
         public required string Email { get; set; }
 
         public int EventId { get; set; }
+
+        // Identity ID of the user who registered
+        // Null is allowed for manually added or older attendees
+        public string? UserId { get; set; }
     }
 }
